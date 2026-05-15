@@ -3,51 +3,202 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <title>منصة الصيدليات</title>
+    <title>Pharma Quest PWA</title>
+    <!-- manifest link for PWA -->
+    <link rel="manifest" href="data:application/json;base64,ewogICJuYW1lIjogIlBoYXJtYSBRdWVzdCIsCiAgInNob3J0X25hbWUiOiAiUGhhcm1hIiwKICAic3RhcnRfdXJsIjogIi4iLAogICJkaXNwbGF5IjogInN0YW5kYWxvbmUiLAogICJiYWNrZ3JvdW5kX2NvbG9yIjogIiMwNTAhMTgiLAogICJ0aGVtZV9jb2xvciI6ICIjMDBmMmZmIgp9">
+    
+    <style>
+        :root {
+            --primary: #00f2ff;
+            --secondary: #f1c40f;
+            --bg: #050a18;
+            --card-bg: #111b2d;
+            --text: #e0e0e0;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        #game-container {
+            width: 90%;
+            max-width: 500px;
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 25px;
+            border: 2px solid var(--primary);
+            box-shadow: 0 0 30px rgba(0, 242, 255, 0.2);
+            position: relative;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(0, 242, 255, 0.3);
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+
+        .level-badge {
+            color: var(--primary);
+            font-size: 0.8em;
+            letter-spacing: 1px;
+        }
+
+        .score-board {
+            color: var(--secondary);
+            font-weight: bold;
+        }
+
+        .question-box {
+            font-size: 1.2em;
+            line-height: 1.6;
+            margin-bottom: 25px;
+            min-height: 80px;
+        }
+
+        .hint-box {
+            background: rgba(241, 196, 15, 0.1);
+            border-right: 4px solid var(--secondary);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            font-size: 0.9em;
+            display: none; /* Hidden by default */
+        }
+
+        .options-grid {
+            display: grid;
+            gap: 15px;
+        }
+
+        .option-btn {
+            background: #1e293b;
+            border: 1px solid #334155;
+            color: white;
+            padding: 15px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: 0.3s;
+            text-align: right;
+            font-size: 1em;
+        }
+
+        .option-btn:hover {
+            border-color: var(--primary);
+            background: #27374d;
+        }
+
+        .scanner-btn {
+            background: none;
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            padding: 5px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.8em;
+            margin-bottom: 15px;
+        }
+
+        .feedback {
+            margin-top: 20px;
+            text-align: center;
+            font-weight: bold;
+            height: 20px;
+        }
+    </style>
 </head>
-<body class="bg-gray-50 font-sans">
+<body>
 
-    <!-- Header -->
-    <header class="bg-blue-600 p-4 text-white shadow-lg">
-        <div class="flex justify-between items-center mb-4">
-            <h1 class="text-xl font-bold">صيدليتي أونلاين</h1>
-            <div class="bg-blue-500 p-2 rounded-full">📍 شبرا الخيمة</div>
-        </div>
+<div id="game-container">
+    <div class="header">
+        <div class="level-badge" id="level-name">LEVEL: JUNIOR</div>
+        <div class="score-board">XP: <span id="score">0</span></div>
+    </div>
+
+    <button class="scanner-btn" onclick="toggleHint()">🔍 تشغيل الـ Scanner (التريكاية)</button>
+    <div class="hint-box" id="hint-box"></div>
+
+    <div class="question-box" id="question-text">Loading question...</div>
+
+    <div class="options-grid" id="options-container">
+        <!-- Buttons injected by JS -->
+    </div>
+
+    <div class="feedback" id="feedback"></div>
+</div>
+
+<script>
+    const questions = [
+        {
+            level: "Junior Resident",
+            question: "لماذا نمنع الـ Tetracyclines في الأطفال أقل من 8 سنوات؟",
+            hint: "الدواء ده بيعشق الكالسيوم وبيرسب صبغة في الأماكن اللي بيتبني فيها عظم.",
+            options: ["فشل كلوي حاد", "تصبغ الأسنان الدائم", "حساسية مفرطة", "هبوط في الدورة الدموية"],
+            correct: 1
+        },
+        {
+            level: "Senior Specialist",
+            question: "مريض AF بياخد Dabigatran وظهر عنده bruising بعد ما بدأ Amiodarone. ما هو السبب؟",
+            hint: "الأميودارون بيقفل بوابة الـ P-gp اللي بتخرج الدواء للأمعاء.",
+            options: ["تثبيط CYP3A4", "تثبيط P-glycoprotein", "تحفيز الكبد", "نقص امتصاص الدواء"],
+            correct: 1
+        }
+    ];
+
+    let currentQ = 0;
+    let score = 0;
+
+    function loadQuestion() {
+        const q = questions[currentQ];
+        document.getElementById('level-name').innerText = `LEVEL: ${q.level}`;
+        document.getElementById('question-text').innerText = q.question;
+        document.getElementById('hint-box').innerText = `💡 التريكاية: ${q.hint}`;
+        document.getElementById('hint-box').style.display = 'none';
+        document.getElementById('feedback').innerText = '';
         
-        <!-- Search Bar -->
-        <input type="text" placeholder="ابحث عن دواء أو منتج..." 
-               class="w-full p-3 rounded-lg text-gray-800 outline-none shadow-md">
-    </header>
+        const container = document.getElementById('options-container');
+        container.innerHTML = '';
+        q.options.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(index);
+            container.appendChild(btn);
+        });
+    }
 
-    <!-- Main Content -->
-    <main class="p-4">
-        
-        <!-- Quick Actions -->
-        <div class="grid grid-cols-2 gap-4 mb-6">
-            <button class="bg-white p-4 rounded-xl shadow border border-blue-100 flex flex-col items-center">
-                <span>📷</span> <span>صوّر الروشتة</span>
-            </button>
-            <button class="bg-white p-4 rounded-xl shadow border border-blue-100 flex flex-col items-center">
-                <span>💬</span> <span>صيدلي متاح</span>
-            </button>
-        </div>
+    function toggleHint() {
+        const hb = document.getElementById('hint-box');
+        hb.style.display = hb.style.display === 'none' ? 'block' : 'none';
+    }
 
-        <!-- Section Title -->
-        <h2 class="text-lg font-bold mb-3">أقرب الصيدليات لك</h2>
+    function checkAnswer(index) {
+        if (index === questions[currentQ].correct) {
+            score += 10;
+            document.getElementById('score').innerText = score;
+            document.getElementById('feedback').innerText = "✔️ إجابة صحيحة! جاري التحميل...";
+            document.getElementById('feedback').style.color = "#4ecca3";
+            setTimeout(() => {
+                currentQ++;
+                if (currentQ < questions.length) loadQuestion();
+                else document.getElementById('game-container').innerHTML = "<h1>🏆 تمت المهمة بنجاح يا دكتور!</h1>";
+            }, 2000);
+        } else {
+            document.getElementById('feedback').innerText = "❌ حاول مرة أخرى.. ركز في التريكاية!";
+            document.getElementById('feedback').style.color = "#e74c3c";
+        }
+    }
 
-        <!-- Pharmacy Card -->
-        <div class="bg-white p-4 rounded-xl shadow-md mb-4 flex items-center">
-            <div class="w-16 h-16 bg-blue-100 rounded-lg flex items-center justify-center font-bold">ص</div>
-            <div class="mr-4">
-                <h3 class="font-bold">صيدلية د. مراد</h3>
-                <p class="text-sm text-gray-500">توصيل خلال 20 دقيقة</p>
-                <div class="text-yellow-500 text-sm">★★★★★</div>
-            </div>
-            <button class="mr-auto bg-blue-600 text-white px-4 py-2 rounded-lg">فتح</button>
-        </div>
-
-    </main>
-
+    loadQuestion();
+</script>
 </body>
 </html>
